@@ -131,7 +131,8 @@ keep only working capital there. Without the key it still sells but spends nothi
 Planner on Vercel (`https://autovoyage.vercel.app/`); supplier
 (`https://ethglobalsuplier-production.up.railway.app`, `PAY_TO` `0.0.10440381`, ledger topic
 `0.0.11757154`) and self-hosted facilitator (`https://ethglobal-facilitator-production.up.railway.app`)
-on Railway. The planner's `SUPPLIER_BASE_URL` must be a full URL including `https://`. The earlier
+on Railway. HCS topics: registry `0.0.11763786`, audit `0.0.11764593`; the planner's Vercel env
+carries both, plus `BOOKS_ACCOUNT_ID`/`HCS_LEDGER_TOPIC_ID`/`BUILDER_ACCOUNT_IDS` for `/books`. The planner's `SUPPLIER_BASE_URL` must be a full URL including `https://`. The earlier
 ETHOnline deployment settled a real payment through Blocky402 on 2026-09-13:
 `0.0.7162784@1789314270.640883616` (`SUCCESS`, buyer `0.0.10286792` → that deployment's `PAY_TO`
 `0.0.10440357`, 0.3 HBAR). The deployed supplier's

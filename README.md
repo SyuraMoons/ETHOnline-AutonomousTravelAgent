@@ -18,7 +18,10 @@ verifiable on [HashScan](https://hashscan.io/testnet).
 | **Demo video** | https://youtu.be/_Jos9u6NhWI |
 | **Supplier** — Meridian Flight Data, x402-gated | https://ethglobalsuplier-production.up.railway.app ([`/health`](https://ethglobalsuplier-production.up.railway.app/health), [`/.well-known/x402`](https://ethglobalsuplier-production.up.railway.app/.well-known/x402)) — `PAY_TO` `0.0.10440381` |
 | **Self-hosted facilitator** | https://ethglobal-facilitator-production.up.railway.app ([`/supported`](https://ethglobal-facilitator-production.up.railway.app/supported)) |
+| **Agent books (P&L)** | https://autovoyage.vercel.app/books ([`/api/books`](https://autovoyage.vercel.app/api/books)) |
 | **Supplier P&L ledger** (HCS topic) | [`0.0.11757154`](https://hashscan.io/testnet/topic/0.0.11757154) |
+| **Agent registry + identity** (HCS topic) | [`0.0.11763786`](https://hashscan.io/testnet/topic/0.0.11763786) — read live at [`/api/registry`](https://autovoyage.vercel.app/api/registry) |
+| **Audit trail** (HCS topic) | [`0.0.11764593`](https://hashscan.io/testnet/topic/0.0.11764593) — shown in the app at `/audit` (after sign-in) |
 | **Blocky402 facilitator** (hosted) | https://api.testnet.blocky402.com |
 
 ## Agentic Markets update — Meridian becomes a self-funding agent
@@ -54,6 +57,7 @@ the supplier agent's economics. **Everything below is new since the baseline:**
 - Ledger topic: [`0.0.11757154`](https://hashscan.io/testnet/topic/0.0.11757154), written by the supplier's `PAY_TO` `0.0.10440381`.
 - Vendor: **Rhizo** (`https://api.rhizo.reza.dev/v1/chat/completions`), an OpenAI-compatible LLM service another team runs that charges per call over x402 in HBAR (`payTo` `0.0.11716689`, not ours). First input bought (2026-12-06): `PAY_TO` paid Rhizo 0.06134191 HBAR for the brief's summary, [`0.0.7162784@1796565924.009171958`](https://hashscan.io/testnet/transaction/0.0.7162784-1796565924-009171958), recorded as `CostPaid · inference` on the ledger. The brief it fed sold for 0.37361029 HBAR, [`0.0.7162784@1796565922.750592473`](https://hashscan.io/testnet/transaction/0.0.7162784-1796565922-750592473). That buyer was a builder account (`0.0.10440385`), so it is a rehearsal sale, not external revenue. Both ran on a local supplier instance with the same `PAY_TO`, settled through Blocky402.
 - Live on the deployed Railway supplier (2026-12-06): `PAY_TO` paid Rhizo 0.06134191 HBAR, [`0.0.7162784@1796567903.716216828`](https://hashscan.io/testnet/transaction/0.0.7162784-1796567903-716216828) (`CostPaid · inference`). The brief sold for 0.37361029 HBAR, [`0.0.10440385@1796567900.129871825`](https://hashscan.io/testnet/transaction/0.0.10440385-1796567900-129871825), paid under an HBAR allowance: the planner agent `0.0.10440385` signed, and builder account `0.0.10286792` was debited (a rehearsal sale, not external revenue).
+- Books snapshot (2026-12-06, live at [`/books`](https://autovoyage.vercel.app/books)): builder revenue 1.347 HBAR, input costs −0.123 HBAR, HCS/network fees −0.437 HBAR, **net +0.788 HBAR**, external revenue **0**. Owner top-ups are listed separately as "other inflows" and excluded from the net.
 - First external sale: **TBD**.
 
 ## Hackathon qualification
@@ -70,9 +74,9 @@ the supplier agent's economics. **Everything below is new since the baseline:**
 | Extra point | Status | Where |
 | --- | --- | --- |
 | Pay-per-call data metering (not a flat charge) | **Built** — every search is priced `clamp(resultCount × perResult, min, max)`, one band per domain: flights 0.05/0.10/2.50 HBAR, stays 0.04/0.10/2.00, activities 0.02/0.05/1.00. The unpaid 402 quote and the paid response share one quote cache, so the price can't drift between them. | [`packages/supplier/src/lib/pricing.ts`](packages/supplier/src/lib/pricing.ts), [`routes/paidSearch.ts`](packages/supplier/src/routes/paidSearch.ts) |
-| On-chain agent identity (HCS-14) | **Built (HCS-14-style)** — `AgentIdentityClaimed` on HCS binds the agent id to its Ed25519 key, signed over canonical JSON. Any reader re-verifies the signature instead of trusting the writer. Proves key possession, not real-world identity. | [`packages/contracts/src/registry.ts`](packages/contracts/src/registry.ts), [`services/hedera/registry.ts`](packages/frontend/services/hedera/registry.ts) |
-| Agent discovery directory | **Built** — an HCS registry topic carries `AgentRegistered` (the supplier's full agent card: `payTo`, services, pricing). The planner discovers the supplier from it, falling back to a static URL. Read it at `GET /api/registry`. | [`app/api/registry/route.ts`](packages/frontend/app/api/registry/route.ts), [`services/autovoyage/supplierClient.ts`](packages/frontend/services/autovoyage/supplierClient.ts) |
-| Verifiable payment audit trail on HCS | **Built** — `DataPayment`, `ActionRefused`, `HumanApproval`, `BookingExecuted`, one plaintext JSON message each, readable on HashScan without a decoder and live via Mirror Node at `GET /api/audit/:planId`. | [`packages/contracts/src/audit.ts`](packages/contracts/src/audit.ts), [`services/hedera/hcsAudit.ts`](packages/frontend/services/hedera/hcsAudit.ts) |
+| On-chain agent identity (HCS-14) | **Built and live (HCS-14-style)** — `AgentIdentityClaimed` on registry topic [`0.0.11763786`](https://hashscan.io/testnet/topic/0.0.11763786) binds `meridian-flight-data` to its Ed25519 key, signed over canonical JSON. Any reader re-verifies the signature instead of trusting the writer ([`/api/registry`](https://autovoyage.vercel.app/api/registry) returns `verified: true`). Proves key possession, not real-world identity. | [`packages/contracts/src/registry.ts`](packages/contracts/src/registry.ts), [`services/hedera/registry.ts`](packages/frontend/services/hedera/registry.ts) |
+| Agent discovery directory | **Built and live** — registry topic [`0.0.11763786`](https://hashscan.io/testnet/topic/0.0.11763786) carries `AgentRegistered` (the supplier's full agent card: `payTo`, services, pricing). Cards over 1 KB are split by HCS into chunks; the reader joins them back. The planner discovers the supplier from it, falling back to a static URL. Read it at `GET /api/registry`. | [`app/api/registry/route.ts`](packages/frontend/app/api/registry/route.ts), [`services/autovoyage/supplierClient.ts`](packages/frontend/services/autovoyage/supplierClient.ts) |
+| Verifiable payment audit trail on HCS | **Built** — `DataPayment`, `ActionRefused`, `HumanApproval`, `BookingExecuted`, one plaintext JSON message each, readable on HashScan without a decoder. Topic [`0.0.11764593`](https://hashscan.io/testnet/topic/0.0.11764593), read live via Mirror Node at `GET /api/audit/:planId` and on the app's `/audit` page (each row links to its HashScan message). | [`packages/contracts/src/audit.ts`](packages/contracts/src/audit.ts), [`services/hedera/hcsAudit.ts`](packages/frontend/services/hedera/hcsAudit.ts) |
 | Multi-agent negotiation via A2A / ACP | Not built | — |
 | HTS tokens / custom fee schedules | Not built — settlement is native HBAR | — |
 | Recurring payments via Scheduled Transactions | Not built | — |
@@ -108,9 +112,17 @@ the supplier agent's economics. **Everything below is new since the baseline:**
 │  GET  /v1/flights/search     — 402-gated, metered     │
 │  GET  /v1/stays/search       — 402-gated, metered     │
 │  GET  /v1/activities/search  — 402-gated, metered     │
+│  GET  /v1/trips/brief        — 402-gated, cost + 20%  │
 │  POST /v1/booking            — no HBAR, simulated card│
 │  GET  /.well-known/x402      — agent card             │
+└───────────────────┬──────────────────────────────────┘
+                    │ x402, paid from its own PAY_TO balance
+                    ▼
+┌──────────────────────────────────────────────────────┐
+│  Vendor agent — Rhizo (another team), LLM summary     │
 └──────────────────────────────────────────────────────┘
+
+Every sale / cost / mode change → HCS ledger topic → /books (checked against Mirror Node)
 
 Every payment / refusal / approval / booking → HCS audit topic (public, HashScan-readable)
 The supplier's agent card + identity claim  → HCS registry topic (discoverable, self-attested)
@@ -199,7 +211,8 @@ You'll need **funded ECDSA Hedera testnet accounts** (get one at the
 why. For allowance mode, set `FACILITATOR_ADVERTISED_FEE_PAYER` to `AGENT_ACCOUNT_ID`.
 
 Optional one-time HCS setup: `npm run audit:create-topic`, `npm run registry:create-topic`, then
-`npm run registry:register-supplier`. Full step-by-step verification (curl commands, expected
+`npm run registry:register-supplier` (all in `packages/frontend`), and
+`npm run ledger:create-topic -w @sh/supplier` for the agent's P&L ledger. Full step-by-step verification (curl commands, expected
 responses, common errors) is in [`RUNBOOK.md`](RUNBOOK.md).
 
 ## What's real vs. simulated
@@ -214,6 +227,17 @@ responses, common errors) is in [`RUNBOOK.md`](RUNBOOK.md).
 | HCS audit trail | **Real** — a live `TopicMessageSubmitTransaction` per event, readable via Mirror Node |
 | HCS agent registry + identity claim | **Real** — self-attested Ed25519 identity, independently verifiable |
 | Public deployment | **Real** — planner on Vercel, facilitator and supplier on Railway |
+
+## Roadmap
+
+What we'd build next, in order:
+
+1. **External buyers.** List Meridian in public x402 / Hedera agent directories, and publish an SDK snippet so another agent can buy a flight search in a few lines.
+2. **More vendors, chosen on price.** Today the brief buys from one allow-listed vendor. Next: several vendors per input, picked by quoted price and reliability, still within `spendGuard` limits.
+3. **Real inventory.** Replace the generated cache with a live flight/hotel data source, paid for out of the agent's own revenue, so the costs on `/books` match real-world unit costs.
+4. **Standard HCS-14 / HCS-10.** Move from our HCS-14-style claim to the published standard and agent-to-agent messaging (HCS-10), so other agents can discover and negotiate with Meridian directly.
+5. **Recurring and token payments.** Scheduled Transactions for subscriptions (e.g. a daily fare watch), and HTS stablecoin pricing next to HBAR.
+6. **Mainnet.** Network is already one env var (`X402_NETWORK`); the remaining work is funding, key management and a mainnet facilitator.
 
 ## Repo layout
 
