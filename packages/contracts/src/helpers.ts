@@ -118,13 +118,3 @@ export function itineraryHash(plan: PlanInput): string {
 
   return `0x${createHash("sha256").update(canonical, "utf8").digest("hex")}`;
 }
-
-/** HashScan deep link, network-aware (`hedera:mainnet` / `hedera:testnet` or a bare name). */
-export function hashscanUrl(
-  network: string,
-  kind: "transaction" | "account" | "topic",
-  id: string,
-): string {
-  const name = (network.split(":")[1] ?? network).toLowerCase() || "testnet";
-  return `https://hashscan.io/${name}/${kind}/${id}`;
-}

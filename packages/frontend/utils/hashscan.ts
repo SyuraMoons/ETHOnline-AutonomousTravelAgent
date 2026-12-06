@@ -1,4 +1,5 @@
-import { hashscanUrl } from "@sh/contracts";
+// Deep import: the package root re-exports helpers.ts, which pulls node:crypto into client bundles.
+import { hashscanUrl } from "@sh/contracts/src/hashscan";
 
 /**
  * The Hedera network the app runs on. NEXT_PUBLIC_ so client components agree with the server;
