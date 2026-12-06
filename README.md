@@ -14,10 +14,11 @@ verifiable on [HashScan](https://hashscan.io/testnet).
 
 | | |
 | --- | --- |
-| **App (planner)** | https://rayban-cyan.vercel.app/ |
+| **App (planner)** | https://autovoyage.vercel.app/ |
 | **Demo video** | https://youtu.be/_Jos9u6NhWI |
-| **Supplier** — Meridian Flight Data, x402-gated | https://supplier-rayban-production-ee5e.up.railway.app ([`/health`](https://supplier-rayban-production-ee5e.up.railway.app/health), [`/.well-known/x402`](https://supplier-rayban-production-ee5e.up.railway.app/.well-known/x402)) |
-| **Self-hosted facilitator** | https://facilitator-rayban-production.up.railway.app ([`/supported`](https://facilitator-rayban-production.up.railway.app/supported)) |
+| **Supplier** — Meridian Flight Data, x402-gated | https://ethglobalsuplier-production.up.railway.app ([`/health`](https://ethglobalsuplier-production.up.railway.app/health), [`/.well-known/x402`](https://ethglobalsuplier-production.up.railway.app/.well-known/x402)) — `PAY_TO` `0.0.10440381` |
+| **Self-hosted facilitator** | https://ethglobal-facilitator-production.up.railway.app ([`/supported`](https://ethglobal-facilitator-production.up.railway.app/supported)) |
+| **Supplier P&L ledger** (HCS topic) | [`0.0.11757154`](https://hashscan.io/testnet/topic/0.0.11757154) |
 | **Blocky402 facilitator** (hosted) | https://api.testnet.blocky402.com |
 
 ## Agentic Markets update — Meridian becomes a self-funding agent
@@ -50,13 +51,15 @@ the supplier agent's economics. **Everything below is new since the baseline:**
 
 - Revenue counts only from non-builder payers: `/books` separates builder-wallet payments (`BUILDER_ACCOUNT_IDS`) and shows owner top-ups as "other inflows" rather than hiding them.
 - The flight data is a generated cache and bookings stay `CONFIRMED_SIMULATED`; the HCS-14 identity is self-attested.
-- Live evidence (ledger topic, vendor, first external sale) is listed here once collected: **TBD**.
+- Ledger topic: [`0.0.11757154`](https://hashscan.io/testnet/topic/0.0.11757154), written by the supplier's `PAY_TO` `0.0.10440381`.
+- Vendor: **Rhizo** (`https://api.rhizo.reza.dev/v1/chat/completions`), an OpenAI-compatible LLM service another team runs that charges per call over x402 in HBAR (`payTo` `0.0.11716689`, not ours). First input bought (2026-12-06): `PAY_TO` paid Rhizo 0.06134191 HBAR for the brief's summary, [`0.0.7162784@1796565924.009171958`](https://hashscan.io/testnet/transaction/0.0.7162784-1796565924-009171958), recorded as `CostPaid · inference` on the ledger. The brief it fed sold for 0.37361029 HBAR, [`0.0.7162784@1796565922.750592473`](https://hashscan.io/testnet/transaction/0.0.7162784-1796565922-750592473). That buyer was a builder account (`0.0.10440385`), so it is a rehearsal sale, not external revenue. Both ran on a local supplier instance with the same `PAY_TO`, settled through Blocky402.
+- First external sale: **TBD**.
 
 ## Hackathon qualification
 
 | Requirement | How this repo meets it |
 | --- | --- |
-| Live x402-gated service on Hedera testnet, settled through **Blocky402** | The live Railway supplier, pointed at Blocky402, settled a real paid flight search: [`0.0.7162784@1789314270.640883616`](https://hashscan.io/testnet/transaction/0.0.7162784-1789314270-640883616) — `SUCCESS`, buyer `0.0.10286792` → supplier `PAY_TO` `0.0.10440357` 0.3 HBAR in full, Blocky402's fee-payer `0.0.7162784` paid only the network fee. See [Blocky402 settlement](#blocky402-settlement). |
+| Live x402-gated service on Hedera testnet, settled through **Blocky402** | The Railway-deployed supplier (ETHOnline deployment, `PAY_TO` `0.0.10440357`), pointed at Blocky402, settled a real paid flight search: [`0.0.7162784@1789314270.640883616`](https://hashscan.io/testnet/transaction/0.0.7162784-1789314270-640883616) — `SUCCESS`, buyer `0.0.10286792` → supplier `PAY_TO` `0.0.10440357` 0.3 HBAR in full, Blocky402's fee-payer `0.0.7162784` paid only the network fee. See [Blocky402 settlement](#blocky402-settlement). |
 | Platform/agent that consumes the service, one real paid request end to end | The planner (`POST /api/plan`) quotes, checks the mandate, pays, and returns real data — e.g. [`0.0.10440385@1789312290.086572549`](https://hashscan.io/testnet/transaction/0.0.10440385-1789312290-086572549): the user `0.0.10286792` is debited under their allowance, the agent `0.0.10440385` signs, `PAY_TO` is credited. |
 | Public GitHub repo, README covering setup, architecture, payment flow | [Setup](#setup) · [Architecture](#architecture) · [Payment flow](#payment-flow) |
 | Demo video ≤ 5 minutes | https://youtu.be/_Jos9u6NhWI |
@@ -144,7 +147,7 @@ The planner and the supplier speak the same x402 protocol to either facilitator.
 different purposes:
 
 - **[Blocky402](https://blocky402.com)** (hosted, `https://api.testnet.blocky402.com`, no API key)
-  — the qualifying settlement above: the live Railway supplier with
+  — the qualifying settlement above: the ETHOnline Railway supplier deployment with
   `FACILITATOR_URL=https://api.testnet.blocky402.com`, paid by the CLI buyer. Blocky402 acts as
   fee-payer and submits the transfer; the buyer pays `PAY_TO` in full.
 - **Self-hosted** (`facilitator/`, wraps the official `@x402/hedera` scheme) — powers the app's

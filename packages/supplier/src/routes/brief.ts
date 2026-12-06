@@ -38,7 +38,16 @@ const PARAMS = ["origin", "destination", "departDate", "paxCount"] as const;
 export const BRIEF_MARGIN_BPS = process.env["BRIEF_MARGIN_BPS"]
   ? Number(process.env["BRIEF_MARGIN_BPS"])
   : 2_000;
-const PER_TX_MAX = hbarToTinybar(process.env["VENDOR_PER_TX_MAX_HBAR"] ?? "1");
+/**
+ * How far a vendor's fresh price may rise above the price the buyer was quoted.
+ * USD-pegged vendors re-price in HBAR as the exchange rate moves. Capped at
+ * the margin, so a sale can lose margin but never money.
+ */
+export const VENDOR_PRICE_TOLERANCE_BPS = Math.min(
+  process.env["VENDOR_PRICE_TOLERANCE_BPS"] ? Number(process.env["VENDOR_PRICE_TOLERANCE_BPS"]) : 500,
+  BRIEF_MARGIN_BPS,
+);
+const PER_TX_MAX =hbarToTinybar(process.env["VENDOR_PER_TX_MAX_HBAR"] ?? "1");
 const DAILY_BUDGET = hbarToTinybar(process.env["VENDOR_DAILY_BUDGET_HBAR"] ?? "10");
 const QUOTE_TTL_MS = 5 * 60_000;
 
@@ -79,6 +88,15 @@ export function briefPrice(
   marginBps = BRIEF_MARGIN_BPS,
 ): bigint {
   return (vendorTinybar * BigInt(10_000 + marginBps)) / 10_000n + dataTinybar;
+}
+
+/** Pure: may the agent pay `fresh` when the buyer's price was built on `quoted`? Exported for tests. */
+export function vendorPriceAcceptable(
+  fresh: bigint,
+  quoted: bigint,
+  toleranceBps = VENDOR_PRICE_TOLERANCE_BPS,
+): boolean {
+  return fresh * 10_000n <= quoted * BigInt(10_000 + toleranceBps);
 }
 
 function parseQuery(raw: Record<string, unknown>) {
@@ -192,7 +210,10 @@ briefRouter.get(
       } catch (error) {
         return { error: `vendor_unavailable: ${error instanceof Error ? error.message : error}`, status: 502 };
       }
-      if (fresh.amountTinybar > entry.vendorQuote.amountTinybar) {
+      if (
+        !vendorPriceAcceptable(fresh.amountTinybar, entry.vendorQuote.amountTinybar) ||
+        fresh.amountTinybar > hbarToTinybar(entry.vendor.maxPriceHbar)
+      ) {
         return { error: "vendor_price_changed", status: 409 };
       }
       const verdict = checkSpend({

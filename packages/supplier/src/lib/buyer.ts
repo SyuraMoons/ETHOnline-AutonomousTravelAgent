@@ -4,7 +4,7 @@ import { createClientHederaSigner } from "@x402/hedera";
 import { ExactHederaScheme } from "@x402/hedera/exact/client";
 import { PAY_TO, X402_NETWORK } from "../config.js";
 import { payToPrivateKey } from "./hederaClient.js";
-import type { Vendor } from "./vendors.js";
+import { vendorRequest, type Vendor } from "./vendors.js";
 
 /**
  * The agent as a BUYER: pays another agent's x402 service from PAY_TO's own
@@ -36,24 +36,8 @@ function httpClient(): x402HTTPClient {
   return new x402HTTPClient(client);
 }
 
-function request(vendor: Vendor, prompt: string): { url: string; init: RequestInit } {
-  if (vendor.method === "GET") {
-    const u = new URL(vendor.url);
-    u.searchParams.set(vendor.promptField, prompt);
-    return { url: u.toString(), init: { method: "GET" } };
-  }
-  return {
-    url: vendor.url,
-    init: {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ [vendor.promptField]: prompt }),
-    },
-  };
-}
-
 export async function quoteVendor(vendor: Vendor, prompt: string): Promise<VendorQuote> {
-  const { url, init } = request(vendor, prompt);
+  const { url, init } = vendorRequest(vendor, prompt);
   let first: Response;
   try {
     first = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });

@@ -111,6 +111,12 @@ keep only working capital there. Without the key it still sells but spends nothi
   `lib/spendGuard.ts` (pure: mode, per-tx ceiling, daily budget). `routes/brief.ts` sells `GET /v1/trips/brief`
   at `vendor quote × (1 + BRIEF_MARGIN_BPS) + data`. The handler pays the vendor *before* the buyer settles,
   so a vendor failure charges the buyer nothing; the converse risk (vendor paid, buyer's settle then fails) is accepted.
+  A vendor's `format` is `"prompt"` (flat `{[promptField]: prompt}` body, the default) or `"openai-chat"`
+  (chat-completions body; needs `model`, POST only). `vendorRequest()` builds the one body that quote and pay
+  both send. The live vendor is **Rhizo** (`https://api.rhizo.reza.dev/v1/chat/completions`, another team's,
+  `payTo` `0.0.11716689`, `openai-chat`, model `nvidia/nemotron-3.5-bolt`); its price is pegged to $0.003, so its HBAR
+  amount drifts. The paid handler re-quotes and accepts up to `VENDOR_PRICE_TOLERANCE_BPS` (default 500,
+  capped at `BRIEF_MARGIN_BPS`) above the buyer's quote. Drift can eat into the margin but can never turn a sale into a loss.
 - **Adaptive pricing** — `lib/economy.ts` modes `active|frugal|dormant` from the polled balance
   (`lib/economyPoller.ts`). `Quote.multiplierBps` is frozen at quote creation so the 402 price and the paid
   price agree — never read the live multiplier in the price callback.
@@ -122,11 +128,13 @@ keep only working capital there. Without the key it still sells but spends nothi
 
 ### Public deployment (live)
 
-Planner on Vercel (`https://rayban-cyan.vercel.app/`); supplier
-(`https://supplier-rayban-production-ee5e.up.railway.app`) and self-hosted facilitator
-(`https://facilitator-rayban-production.up.railway.app`) on Railway. The deployed supplier settled
-a real payment through Blocky402 on 2026-09-13: `0.0.7162784@1789314270.640883616` (`SUCCESS`,
-buyer `0.0.10286792` → `PAY_TO` `0.0.10440357`, 0.3 HBAR). The deployed supplier's
+Planner on Vercel (`https://autovoyage.vercel.app/`); supplier
+(`https://ethglobalsuplier-production.up.railway.app`, `PAY_TO` `0.0.10440381`, ledger topic
+`0.0.11757154`) and self-hosted facilitator (`https://ethglobal-facilitator-production.up.railway.app`)
+on Railway. The planner's `SUPPLIER_BASE_URL` must be a full URL including `https://`. The earlier
+ETHOnline deployment settled a real payment through Blocky402 on 2026-09-13:
+`0.0.7162784@1789314270.640883616` (`SUCCESS`, buyer `0.0.10286792` → that deployment's `PAY_TO`
+`0.0.10440357`, 0.3 HBAR). The deployed supplier's
 `FACILITATOR_URL` must point at the self-hosted facilitator for the app's allowance-mode flow to work.
 
 ### HCS agent registry — discovery + self-attested identity (real, live)
