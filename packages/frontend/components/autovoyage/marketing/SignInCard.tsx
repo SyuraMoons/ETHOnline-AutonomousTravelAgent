@@ -1,9 +1,9 @@
 "use client";
 
 // Sign-in card
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { GithubGlyph, GoogleGlyph } from "../ui/brandGlyphs";
 import { MailIcon, WalletIcon } from "../ui/icons";
 import { ConnectWalletButton } from "../wallet/ConnectWalletButton";
@@ -46,26 +46,34 @@ function OAuthButton({
   );
 }
 
+/** Same-origin path to return to after sign-in; anything else falls back to /plan. */
+function safeNextPath(raw: string | null): string {
+  if (!raw) return "/plan";
+  try {
+    const url = new URL(raw, window.location.origin);
+    if (url.origin !== window.location.origin) return "/plan";
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return "/plan";
+  }
+}
+
 export function SignInCard() {
   const [email, setEmail] = useState("");
   const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null);
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const rawNext = searchParams.get("next");
-  const next = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/plan";
-  const enterApp = () => router.push(next);
+  // The middleware sends `callbackUrl` (absolute); in-app links send `next` (a path).
+  const rawNext = searchParams.get("next") ?? searchParams.get("callbackUrl");
 
+  // The wallet is not a login: /plan and the other app pages require a Google/GitHub session
+  // (see middleware.ts), so connecting here must not navigate — that just bounces back to /login.
   const { accountId, isConnected, isBusy, isInitializing, disconnectWallet } = useHederaWalletConnect();
   const shortAccount = accountId ? `${accountId.slice(0, 6)}...${accountId.slice(-4)}` : null;
   const { balanceHbar } = useHbarBalance(isConnected ? accountId : null);
 
-  useEffect(() => {
-    if (isConnected) router.push(next);
-  }, [isConnected, router, next]);
-
   const handleOAuth = (provider: OAuthProvider) => {
     setOauthLoading(provider);
-    void signIn(provider, { redirectTo: next }).catch(e => {
+    void signIn(provider, { redirectTo: safeNextPath(rawNext) }).catch(e => {
       notification.error(getParsedError(e));
       setOauthLoading(null);
     });
@@ -85,7 +93,8 @@ export function SignInCard() {
         className="mt-6"
         onSubmit={e => {
           e.preventDefault();
-          enterApp();
+          // There is no email provider in auth.ts; navigating would only bounce back to /login.
+          notification.info("Email sign-in isn't available yet. Please continue with Google or GitHub.");
         }}
       >
         <label htmlFor="email" className="text-[13px] text-av-paper/70">
@@ -165,7 +174,11 @@ export function SignInCard() {
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-av-paper/15 bg-av-paper/5 py-3 text-[14px] font-medium text-av-paper transition-colors hover:bg-av-paper/10 disabled:opacity-60"
         />
       )}
-      <p className="mt-2 text-center text-[11px] text-av-paper/40">HashPack via WalletConnect</p>
+      <p className="mt-2 text-center text-[11px] text-av-paper/40">
+        {isConnected
+          ? "Wallet connected. Now sign in with Google or GitHub to continue."
+          : "Sign in with Google or GitHub first. Your wallet approves the trip budget."}
+      </p>
     </div>
   );
 }
