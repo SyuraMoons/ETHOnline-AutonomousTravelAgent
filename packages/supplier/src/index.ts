@@ -4,6 +4,8 @@ import { flightsRouter } from "./routes/flights.js";
 import { staysRouter } from "./routes/stays.js";
 import { activitiesRouter } from "./routes/activities.js";
 import { bookingRouter } from "./routes/booking.js";
+import { briefRouter } from "./routes/brief.js";
+import { startEconomyPoller } from "./lib/economyPoller.js";
 import { healthRouter } from "./routes/health.js";
 import { loadCachedFlights } from "./lib/flightsCache.js";
 import { loadCachedStays } from "./lib/staysCache.js";
@@ -19,6 +21,7 @@ app.use(flightsRouter);
 app.use(staysRouter);
 app.use(activitiesRouter);
 app.use(bookingRouter);
+app.use(briefRouter);
 app.use(healthRouter);
 
 async function main() {
@@ -26,6 +29,8 @@ async function main() {
   // before accepting traffic, rather than discovering a misconfiguration on
   // the first paid request.
   await getHTTPResourceServer();
+
+  startEconomyPoller();
 
   app.listen(PORT, () => {
     // Loading all three here also fails fast on a missing cache, rather than

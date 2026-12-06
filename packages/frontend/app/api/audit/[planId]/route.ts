@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { AuditEvent } from "@sh/contracts";
 import { fetchTopicMessages } from "~~/services/hedera/mirrorNode";
+import { hashscanTopicMessage } from "~~/utils/hashscan";
 
 function hashscanUrl(topicId: string, consensusTimestamp: string): string {
-  return `https://hashscan.io/testnet/topic/${topicId}/message/${consensusTimestamp}`;
+  return hashscanTopicMessage(topicId, consensusTimestamp);
 }
 
 // Reads the real HCS audit trail straight from Mirror Node on every request — no local cache,

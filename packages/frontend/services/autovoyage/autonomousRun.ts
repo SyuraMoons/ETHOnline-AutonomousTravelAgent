@@ -10,6 +10,7 @@ import type {
 import { itineraryHash } from "@sh/contracts";
 import { randomUUID } from "node:crypto";
 import type { Traveler } from "~~/services/ai/travelAgent";
+import { hashscanTx } from "~~/utils/hashscan";
 import { TripAgentError, type TripAgentMessage, runTripAgentStep } from "~~/services/ai/tripAgent";
 import { buildOptionsFromLegs } from "~~/services/autovoyage/buildOptions";
 import { type MandateFailureDetail } from "~~/services/autovoyage/mandate";
@@ -67,7 +68,7 @@ type SearchRecord = {
 };
 
 function hashscanUrl(transaction: string): string {
-  return `https://hashscan.io/testnet/transaction/${transaction}`;
+  return hashscanTx(transaction);
 }
 
 /** Picks the FlightOption matching the model's chosen offerId(s); falls back to the top-ranked

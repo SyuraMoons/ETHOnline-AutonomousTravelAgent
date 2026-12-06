@@ -9,6 +9,7 @@
 import { useMemo, useState } from "react";
 import { ChevronDownIcon, CoinIcon, FilterIcon } from "../ui/icons";
 import { FlightResultCard } from "./FlightResultCard";
+import { hederaNetworkName } from "~~/utils/hashscan";
 import { usePlan } from "./PlanProvider";
 import type { FlightOption } from "@sh/contracts";
 
@@ -105,7 +106,7 @@ export function FlightResults() {
           <p className="m-0 text-[13px] text-av-text">
             Agent paid <span className="font-mono font-semibold">{payment.amountHbar} HBAR</span> to {payment.supplier}{" "}
             for these {payment.resultCount} results
-            <span className="text-av-muted"> · x402, settled on Hedera testnet</span>
+            <span className="text-av-muted"> · x402, settled on Hedera {hederaNetworkName()}</span>
             {" · "}
             <a
               href={payment.hashscanUrl}

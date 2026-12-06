@@ -59,3 +59,58 @@ export async function fetchTopicMessages(
 
   return out;
 }
+
+export type MirrorTransfer = { account: string; amount: number };
+
+export type MirrorTransaction = {
+  transaction_id: string; // 0.0.x-<sec>-<nanos>
+  consensus_timestamp: string;
+  name: string;
+  result: string;
+  charged_tx_fee: number;
+  transfers: MirrorTransfer[];
+};
+
+type TransactionsPage = {
+  transactions: MirrorTransaction[];
+  links?: { next?: string | null };
+};
+
+/** x402 settle responses use `0.0.x@sec.nanos`; Mirror Node wants `0.0.x-sec-nanos`. */
+export function toMirrorTransactionId(txId: string): string {
+  const [account, stamp] = txId.split("@");
+  return stamp ? `${account}-${stamp.replace(".", "-")}` : txId;
+}
+
+/**
+ * Every transaction touching an account (as payer, sender or receiver), oldest first.
+ * Capped so a busy account cannot make the books page unbounded.
+ */
+export async function fetchAccountTransactions(
+  accountId: string,
+  opts: { fromTimestamp?: string; maxPages?: number } = {},
+): Promise<MirrorTransaction[]> {
+  const base = mirrorBaseUrl();
+  const from = opts.fromTimestamp ? `&timestamp=gte:${encodeURIComponent(opts.fromTimestamp)}` : "";
+  let path: string | null =
+    `/api/v1/transactions?account.id=${encodeURIComponent(accountId)}&order=asc&limit=100${from}`;
+  const out: MirrorTransaction[] = [];
+  for (let page = 0; page < (opts.maxPages ?? 20) && path; page++) {
+    const res = await fetch(`${base}${path}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`Mirror node transactions request failed: ${res.status}`);
+    const data = (await res.json()) as TransactionsPage;
+    out.push(...data.transactions);
+    path = data.links?.next ?? null;
+  }
+  return out;
+}
+
+/** Current HBAR balance of an account, in tinybars. */
+export async function fetchAccountBalanceTinybar(accountId: string): Promise<bigint> {
+  const res = await fetch(`${mirrorBaseUrl()}/api/v1/balances?account.id=${encodeURIComponent(accountId)}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Mirror node balance request failed: ${res.status}`);
+  const data = (await res.json()) as { balances: { balance: number }[] };
+  return BigInt(data.balances[0]?.balance ?? 0);
+}

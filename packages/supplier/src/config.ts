@@ -32,10 +32,21 @@ export const FACILITATOR_TIMEOUT_MS = process.env["FACILITATOR_TIMEOUT_MS"]
   ? Number(process.env["FACILITATOR_TIMEOUT_MS"])
   : 120_000;
 
-// Seller's Hedera account id — where buyer payments land. No key needed here;
-// the buyer's wallet/agent key and the facilitator's fee-payer key are the
+// Seller's Hedera account id — where buyer payments land. Receiving needs no
+// key; the buyer's wallet/agent key and the facilitator's fee-payer key are the
 // only private keys involved in an x402 payment.
 export const PAY_TO = requireEnv("PAY_TO");
+
+// OPTIONAL: the key for PAY_TO itself. With it the supplier is a self-funding
+// agent — it can pay for its own inputs (other agents' x402 services, HCS
+// ledger fees). Without it the supplier still sells, but spends nothing and
+// writes no ledger. Treat as a hot key: keep only working capital in PAY_TO.
+export const PAY_TO_PRIVATE_KEY = process.env["PAY_TO_PRIVATE_KEY"]?.trim() || undefined;
+export const PAY_TO_KEY_TYPE: "ecdsa" | "ed25519" =
+  process.env["PAY_TO_KEY_TYPE"]?.toLowerCase() === "ed25519" ? "ed25519" : "ecdsa";
+
+/** HCS topic the revenue/cost ledger is published to (npm run ledger:create-topic). */
+export const HCS_LEDGER_TOPIC_ID = process.env["HCS_LEDGER_TOPIC_ID"]?.trim() || undefined;
 
 // Ed25519 private key (base64 PKCS8) the supplier signs booking confirmations
 // with. Generate one with `npm run supplier:gen-signing-key`.

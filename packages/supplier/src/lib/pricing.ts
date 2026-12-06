@@ -51,10 +51,14 @@ export type PriceBandName = keyof typeof PRICE_BANDS;
 export function priceTinybars(
   band: PriceBandName,
   resultCount: number,
+  multiplierBps = 10_000,
 ): bigint {
   const { perResultHbar, minHbar, maxHbar } = PRICE_BANDS[band];
   const raw = hbarToTinybar(perResultHbar) * BigInt(Math.max(resultCount, 0));
-  return clampTinybar(raw, minHbar, maxHbar);
+  const base = clampTinybar(raw, minHbar, maxHbar);
+  // Adaptive pricing: scale AFTER clamping so a low balance really does raise
+  // the displayed price, including at the cap.
+  return (base * BigInt(multiplierBps)) / 10_000n;
 }
 
 /** Human-readable pricing for the agent card, one label per band. */

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Plan, RefusalReason } from "@sh/contracts";
 import { AgentTurnError, type AgentTurnMessage, type Trip, runAgentTurn } from "~~/services/ai/travelAgent";
+import { hashscanTx } from "~~/utils/hashscan";
 import { buildOptionsFromLegs } from "~~/services/autovoyage/buildOptions";
 import { type OptionsTrip, toAirportCode } from "~~/services/autovoyage/flightOptions";
 import { getOrCreateDefaultMandate } from "~~/services/autovoyage/mandate";
@@ -253,17 +254,17 @@ export async function POST(req: NextRequest) {
       resultCount: options.length,
       quoteId: outboundOutcome.result.body.quoteId,
       transaction: outboundOutcome.result.transaction,
-      hashscanUrl: `https://hashscan.io/testnet/transaction/${outboundOutcome.result.transaction}`,
+      hashscanUrl: hashscanTx(outboundOutcome.result.transaction),
       outbound: {
         amountHbar: outboundHbar.toFixed(4),
         transaction: outboundOutcome.result.transaction,
-        hashscanUrl: `https://hashscan.io/testnet/transaction/${outboundOutcome.result.transaction}`,
+        hashscanUrl: hashscanTx(outboundOutcome.result.transaction),
       },
       inbound: inboundOutcome?.ok
         ? {
             amountHbar: inboundHbar.toFixed(4),
             transaction: inboundOutcome.result.transaction,
-            hashscanUrl: `https://hashscan.io/testnet/transaction/${inboundOutcome.result.transaction}`,
+            hashscanUrl: hashscanTx(inboundOutcome.result.transaction),
           }
         : undefined,
     },

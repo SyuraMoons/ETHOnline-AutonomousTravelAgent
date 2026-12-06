@@ -131,16 +131,33 @@ export function getHTTPResourceServer(): Promise<x402HTTPResourceServer> {
  * only runs once payment is verified, and its return value is settled and
  * sent as JSON.
  */
-export function withPayment(
-  handler: (
-    req: ExpressRequest,
-  ) => Promise<
-    { status?: number; body: unknown } | { error: string; status: number }
-  >,
-) {
+export type PaidHandler = (
+  req: ExpressRequest,
+) => Promise<
+  { status?: number; body: unknown } | { error: string; status: number }
+>;
+
+/** What the supplier learns when a sale settles (or may have settled). */
+export interface SettledSale {
+  confirmed: boolean;
+  /** Hedera transaction id; empty when the settle did not confirm. */
+  transaction: string;
+  payer: string;
+  amountTinybar: string;
+  route: string;
+}
+
+/**
+ * Called after the response has been sent. Must never throw into the request:
+ * errors are caught and logged, because a bookkeeping failure must not turn a
+ * paid sale into an error.
+ */
+export type OnSettled = (sale: SettledSale, req: ExpressRequest) => void;
+
+export function withPayment(handler: PaidHandler, onSettled?: OnSettled) {
   return async (req: ExpressRequest, res: ExpressResponse) => {
     try {
-      await handlePaidRequest(handler, req, res);
+      await handlePaidRequest(handler, req, res, onSettled);
     } catch (error) {
       // Express 4 does not catch rejections from an async handler, so anything
       // thrown here becomes an unhandled rejection and Node kills the process.
@@ -154,14 +171,26 @@ export function withPayment(
   };
 }
 
+function notifySettled(
+  onSettled: OnSettled | undefined,
+  sale: SettledSale,
+  req: ExpressRequest,
+): void {
+  if (!onSettled) return;
+  try {
+    onSettled(sale, req);
+  } catch (error) {
+    console.error(
+      `[supplier] onSettled hook failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}
+
 async function handlePaidRequest(
-  handler: (
-    req: ExpressRequest,
-  ) => Promise<
-    { status?: number; body: unknown } | { error: string; status: number }
-  >,
+  handler: PaidHandler,
   req: ExpressRequest,
   res: ExpressResponse,
+  onSettled?: OnSettled,
 ): Promise<void> {
   {
     const httpServer = await getHTTPResourceServer();
@@ -221,6 +250,17 @@ async function handlePaidRequest(
         .status(outcome.status ?? 200)
         .set({ "x-settlement-unconfirmed": "true" })
         .json(outcome.body);
+      notifySettled(
+        onSettled,
+        {
+          confirmed: false,
+          transaction: "",
+          payer: "",
+          amountTinybar: String(result.paymentRequirements.amount),
+          route: req.path,
+        },
+        req,
+      );
       return;
     }
 
@@ -236,6 +276,17 @@ async function handlePaidRequest(
       .status(outcome.status ?? 200)
       .set(settlement.headers)
       .json(outcome.body);
+    notifySettled(
+      onSettled,
+      {
+        confirmed: true,
+        transaction: settlement.transaction,
+        payer: settlement.payer ?? "",
+        amountTinybar: String(settlement.requirements.amount),
+        route: req.path,
+      },
+      req,
+    );
   }
 }
 

@@ -1,5 +1,7 @@
 import { Router } from "express";
-import { FACILITATOR_URL, PAY_TO, X402_NETWORK } from "../config.js";
+import { FACILITATOR_URL, HCS_LEDGER_TOPIC_ID, PAY_TO, X402_NETWORK } from "../config.js";
+import { canSpend } from "../lib/hederaClient.js";
+import { currentMode, currentMultiplierBps } from "../lib/economy.js";
 import { cachedInventoryCount } from "../lib/inventory.js";
 
 export const healthRouter = Router();
@@ -22,5 +24,11 @@ healthRouter.get("/health", async (_req, res) => {
     facilitatorUrl: FACILITATOR_URL,
     facilitatorReachable,
     inventoryRows: cachedInventoryCount(),
+    agent: {
+      canSpend: canSpend(),
+      mode: currentMode(),
+      priceMultiplierBps: currentMultiplierBps(),
+      ledgerTopicId: HCS_LEDGER_TOPIC_ID ?? null,
+    },
   });
 });

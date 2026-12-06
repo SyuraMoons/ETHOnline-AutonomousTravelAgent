@@ -20,6 +20,38 @@ verifiable on [HashScan](https://hashscan.io/testnet).
 | **Self-hosted facilitator** | https://facilitator-rayban-production.up.railway.app ([`/supported`](https://facilitator-rayban-production.up.railway.app/supported)) |
 | **Blocky402 facilitator** (hosted) | https://api.testnet.blocky402.com |
 
+## Agentic Markets update — Meridian becomes a self-funding agent
+
+This project was first built for ETHOnline 2026 (tag [`ethonline-2026-baseline`](https://github.com/SyuraMoons/ETHOnline-AutonomousTravelAgent/tree/ethonline-2026-baseline), commit `043a258`).
+For ETHGlobal Agentic Markets (Hedera **Continuity** + **Most Profitable Agent**) the new work is
+the supplier agent's economics. **Everything below is new since the baseline:**
+[full diff](https://github.com/SyuraMoons/ETHOnline-AutonomousTravelAgent/compare/ethonline-2026-baseline...main).
+
+| Before (ETHOnline) | After (Agentic Markets) |
+| --- | --- |
+| Supplier `PAY_TO` only receives; it holds no key and records nothing | The agent holds its `PAY_TO` key and **spends from the same account it earns into** |
+| All data is a local cache, so a sale costs nothing to serve | `GET /v1/trips/brief` **buys a written summary per request from another agent over x402**, paid in HBAR from its own balance |
+| No record of sales or costs | Every sale and every cost is published to a **public HCS ledger** (`RevenueReceived`, `CostPaid`, `ModeChanged`) |
+| Prices are fixed at startup | **Adaptive**: `active` → `frugal` (prices up) → `dormant` (stops spending) as its balance falls |
+| Nothing shows the books | **[`/books`](packages/frontend/app/books/page.tsx)**: P&L read from the ledger and **verified against Mirror Node transfers**, one HashScan link per row |
+| Network hardcoded to testnet in many places | HashScan links and HCS clients follow `X402_NETWORK` (testnet → mainnet) |
+
+### Economic model
+
+- **Revenue:** metered x402 searches (flights / stays / activities) and the trip brief, credited to `PAY_TO`.
+- **Costs the agent pays itself, on-chain:** (1) the vendor it buys the brief's summary from; (2) its own HCS fees for publishing the ledger (derived from Mirror Node, not self-reported, so it cannot understate them).
+- **Margin:** the brief is priced `vendor quote × (1 + BRIEF_MARGIN_BPS) + flights data price`, so each brief sale is margin-positive by construction.
+- **Safety:** `spendGuard` checks the vendor's *quoted* price against a per-transaction ceiling, a daily budget and the current mode before any HBAR moves. Vendors are an operator allow-list (`VENDORS_JSON`), never discovered at runtime.
+- **If the vendor fails, the buyer is not charged:** the handler errors before the buyer's payment settles.
+- **Adaptive:** below `FRUGAL_FLOOR_HBAR` prices rise by `FRUGAL_MULTIPLIER_BPS`; below `DORMANT_FLOOR_HBAR` it stops buying inputs and keeps selling zero-cost cached data so the balance can recover. Each quote freezes its multiplier, so the 402 price and the paid price always agree.
+- **Not on-chain, disclosed:** Railway hosting and the planner's OpenRouter calls are paid by the builders.
+
+### Honest status
+
+- Revenue counts only from non-builder payers: `/books` separates builder-wallet payments (`BUILDER_ACCOUNT_IDS`) and shows owner top-ups as "other inflows" rather than hiding them.
+- The flight data is a generated cache and bookings stay `CONFIRMED_SIMULATED`; the HCS-14 identity is self-attested.
+- Live evidence (ledger topic, vendor, first external sale) is listed here once collected: **TBD**.
+
 ## Hackathon qualification
 
 | Requirement | How this repo meets it |
@@ -174,6 +206,7 @@ responses, common errors) is in [`RUNBOOK.md`](RUNBOOK.md).
 | Settlement through Blocky402 | **Real** — see [Blocky402 settlement](#blocky402-settlement) |
 | Flight / stay / activity inventory | Cached sample data, not a live GDS |
 | Booking | **Simulated** — no HBAR moves, test card token only (`tok_test_…`; real card numbers are refused), Ed25519-signed `CONFIRMED_SIMULATED` confirmation, never a real reservation |
+| Agent ledger + `/books` | **Real** — HCS ledger published by the agent, verified against Mirror Node |
 | HCS audit trail | **Real** — a live `TopicMessageSubmitTransaction` per event, readable via Mirror Node |
 | HCS agent registry + identity claim | **Real** — self-attested Ed25519 identity, independently verifiable |
 | Public deployment | **Real** — planner on Vercel, facilitator and supplier on Railway |

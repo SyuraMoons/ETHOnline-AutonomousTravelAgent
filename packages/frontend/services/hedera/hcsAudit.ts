@@ -25,7 +25,9 @@ function getClient(): Client {
   if (!accountId || !privateKey) {
     throw new Error("AGENT_ACCOUNT_ID / AGENT_PRIVATE_KEY are not configured");
   }
-  client = Client.forTestnet().setOperator(AccountId.fromString(accountId), PrivateKey.fromStringECDSA(privateKey));
+  const base =
+    (process.env.X402_NETWORK ?? "hedera:testnet").split(":")[1] === "mainnet" ? Client.forMainnet() : Client.forTestnet();
+  client = base.setOperator(AccountId.fromString(accountId), PrivateKey.fromStringECDSA(privateKey));
   return client;
 }
 
