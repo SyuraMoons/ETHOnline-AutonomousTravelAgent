@@ -37,7 +37,7 @@ the supplier agent's economics. **Everything below is new since the baseline:**
 | All data is a local cache, so a sale costs nothing to serve | `GET /v1/trips/brief` **buys a written summary per request from another agent over x402**, paid in HBAR from its own balance |
 | No record of sales or costs | Every sale and every cost is published to a **public HCS ledger** (`RevenueReceived`, `CostPaid`, `ModeChanged`) |
 | Prices are fixed at startup | **Adaptive**: `active` → `frugal` (prices up) → `dormant` (stops spending) as its balance falls |
-| Nothing shows the books | **[`/books`](packages/frontend/app/books/page.tsx)**: P&L read from the ledger and **verified against Mirror Node transfers**, one HashScan link per row |
+| Nothing shows the books | **[`/books`](packages/frontend/app/(app)/books/page.tsx)**: P&L read from the ledger and **verified against Mirror Node transfers**, one HashScan link per row |
 | Network hardcoded to testnet in many places | HashScan links and HCS clients follow `X402_NETWORK` (testnet → mainnet) |
 
 ### Economic model

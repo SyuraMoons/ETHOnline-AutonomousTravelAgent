@@ -260,3 +260,13 @@ export function PlaneIcon({ size = 16, className }: IconProps) {
     </svg>
   );
 }
+
+export function LedgerIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" />
+      <path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3" />
+      <path d="M9 8h6M9 11.5h4" />
+    </svg>
+  );
+}

@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "../brand/Wordmark";
-import { CompassIcon, MapPinIcon, PulseIcon, ShieldIcon } from "../ui/icons";
+import { CompassIcon, LedgerIcon, MapPinIcon, PulseIcon, ShieldIcon } from "../ui/icons";
 import { BudgetCard } from "./BudgetCard";
 import { ProfileBar } from "./ProfileBar";
 
@@ -13,6 +13,7 @@ const NAV = [
   { href: "/itinerary", label: "My trips", icon: MapPinIcon },
   { href: "/activity", label: "Activity", icon: PulseIcon },
   { href: "/audit", label: "Audit", icon: ShieldIcon },
+  { href: "/books", label: "Agent books", icon: LedgerIcon },
 ];
 
 export function Sidebar() {
