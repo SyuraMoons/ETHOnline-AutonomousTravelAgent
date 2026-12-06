@@ -9,6 +9,7 @@ const TABS: { key: "all" | AuditCategory; label: string }[] = [
   { key: "all", label: "All" },
   { key: "payment", label: "Payments" },
   { key: "approval", label: "Approvals" },
+  { key: "refusal", label: "Refusals" },
 ];
 
 export function AuditList({ trail }: { trail: AuditTrail }) {
@@ -40,9 +41,12 @@ export function AuditList({ trail }: { trail: AuditTrail }) {
         <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.1em] text-av-muted">{trail.group}</p>
         <div className="flex flex-col gap-2">
           {slice.map((row, i) => (
-            <div
+            <a
               key={i}
-              className="flex items-center justify-between gap-4 rounded border border-av-border bg-av-card px-4 py-3"
+              href={row.href}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-between gap-4 rounded border border-av-border bg-av-card px-4 py-3 transition-colors hover:border-av-blue"
             >
               <div className="min-w-0">
                 <p className="m-0 text-[14px] font-semibold text-av-text">{row.title}</p>
@@ -52,10 +56,15 @@ export function AuditList({ trail }: { trail: AuditTrail }) {
                 {row.amount ? (
                   <span className="font-mono text-[13px] font-medium text-av-text">{row.amount}</span>
                 ) : null}
-                <span className="w-14 text-right font-mono text-[11px] text-av-muted">{row.time}</span>
+                <span className="w-24 text-right font-mono text-[11px] text-av-muted">{row.time}</span>
               </div>
-            </div>
+            </a>
           ))}
+          {slice.length === 0 ? (
+            <p className="m-0 rounded border border-dashed border-av-border px-4 py-6 text-center text-[13px] text-av-muted">
+              No events yet. Plan a trip and every payment, approval and refusal lands here.
+            </p>
+          ) : null}
         </div>
         <Pagination page={page} pageCount={pageCount} total={total} pageSize={pageSize} onPage={setPage} />
       </div>

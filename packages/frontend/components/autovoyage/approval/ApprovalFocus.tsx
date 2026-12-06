@@ -159,7 +159,7 @@ export function ApprovalFocus({
 
         {verified ? (
           <p className="mt-4 text-[15px] font-semibold text-av-green">
-            Confirmed — not yet booked. Execution isn&apos;t wired up yet; this only verified your consent.
+            Confirmed. Your approval is recorded on Hedera.
           </p>
         ) : (
           <p className="mt-4 text-[15px] font-semibold text-av-text">Review the details above, then confirm</p>

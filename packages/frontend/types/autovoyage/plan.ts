@@ -71,8 +71,16 @@ export type StatTile = { value: string; label: string };
 export type ActivityRow = { title: string; ref: string; amount: string; pending?: boolean; time: string };
 export type ActivityFeed = { stats: StatTile[]; group: string; rows: ActivityRow[] };
 
-export type AuditCategory = "payment" | "approval";
-export type AuditRow = { title: string; ref: string; amount?: string; time: string; category: AuditCategory };
+export type AuditCategory = "payment" | "approval" | "refusal";
+export type AuditRow = {
+  title: string;
+  ref: string;
+  amount?: string;
+  time: string;
+  category: AuditCategory;
+  /** HashScan link to the HCS message this row was read from. */
+  href?: string;
+};
 export type AuditTrail = { group: string; rows: AuditRow[] };
 
 /** Rendered as a short chat nudge pointing at the sidebar's BudgetCard, where the user actually

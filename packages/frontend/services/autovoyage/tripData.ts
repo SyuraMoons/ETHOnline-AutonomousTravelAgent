@@ -1,5 +1,5 @@
 // Trip data layer — swap this file for the real API/dataset
-import type { ApprovalState, AuditTrail, Booking, ChatThread, TripPlan } from "~~/types/autovoyage/plan";
+import type { ApprovalState, Booking, ChatThread, TripPlan } from "~~/types/autovoyage/plan";
 
 export async function getTripPlan(): Promise<TripPlan> {
   return {
@@ -112,54 +112,6 @@ export async function getBooking(): Promise<Booking> {
     ],
     totalMinor: 173200,
     proof: { txId: "0x9f04…c2e7", hashScanUrl: "https://hashscan.io/testnet" },
-  };
-}
-
-export async function getAuditTrail(): Promise<AuditTrail> {
-  return {
-    group: "Today · Nov 6",
-    rows: [
-      {
-        title: "Booked Garuda flight · CGK → NRT",
-        ref: "0x3d88…c7f1 · auto-approved, within limit",
-        amount: "−$612.00",
-        time: "2:33 PM",
-        category: "payment",
-      },
-      {
-        title: "Agent micro-payments · 5 × x402",
-        ref: "0x9a12…4e0b · agent → agent",
-        amount: "−0.38 USDC",
-        time: "2:34 PM",
-        category: "payment",
-      },
-      {
-        title: "Approval requested · hotel $980",
-        ref: "0x5f21…b8c4 · exceeds $200 auto-limit",
-        time: "2:34 PM",
-        category: "approval",
-      },
-      {
-        title: "Booking confirmed · you approved",
-        ref: "0x77de…1a09 · human-confirmed",
-        time: "2:35 PM",
-        category: "approval",
-      },
-      {
-        title: "Booked Park Hotel Tokyo · 3 nights",
-        ref: "0x9f04…c2e7 · human-approved",
-        amount: "−$980.00",
-        time: "2:35 PM",
-        category: "payment",
-      },
-      {
-        title: "Booked activities · teamLab + city tour",
-        ref: "0x2b71…d5a3 · auto-approved",
-        amount: "−$140.00",
-        time: "2:36 PM",
-        category: "payment",
-      },
-    ],
   };
 }
 
