@@ -57,7 +57,7 @@ the supplier agent's economics. **Everything below is new since the baseline:**
 - Ledger topic: [`0.0.11757154`](https://hashscan.io/testnet/topic/0.0.11757154), written by the supplier's `PAY_TO` `0.0.10440381`.
 - Vendor: **Rhizo** (`https://api.rhizo.reza.dev/v1/chat/completions`), an OpenAI-compatible LLM service another team runs that charges per call over x402 in HBAR (`payTo` `0.0.11716689`, not ours). First input bought (2026-12-06): `PAY_TO` paid Rhizo 0.06134191 HBAR for the brief's summary, [`0.0.7162784@1796565924.009171958`](https://hashscan.io/testnet/transaction/0.0.7162784-1796565924-009171958), recorded as `CostPaid · inference` on the ledger. The brief it fed sold for 0.37361029 HBAR, [`0.0.7162784@1796565922.750592473`](https://hashscan.io/testnet/transaction/0.0.7162784-1796565922-750592473). That buyer was a builder account (`0.0.10440385`), so it is a rehearsal sale, not external revenue. Both ran on a local supplier instance with the same `PAY_TO`, settled through Blocky402.
 - Live on the deployed Railway supplier (2026-12-06): `PAY_TO` paid Rhizo 0.06134191 HBAR, [`0.0.7162784@1796567903.716216828`](https://hashscan.io/testnet/transaction/0.0.7162784-1796567903-716216828) (`CostPaid · inference`). The brief sold for 0.37361029 HBAR, [`0.0.10440385@1796567900.129871825`](https://hashscan.io/testnet/transaction/0.0.10440385-1796567900-129871825), paid under an HBAR allowance: the planner agent `0.0.10440385` signed, and builder account `0.0.10286792` was debited (a rehearsal sale, not external revenue).
-- Books snapshot (2026-12-06, live at [`/books`](https://autovoyage.vercel.app/books)): builder revenue 1.347 HBAR, input costs −0.123 HBAR, HCS/network fees −0.437 HBAR, **net +0.788 HBAR**, external revenue **0**. Owner top-ups are listed separately as "other inflows" and excluded from the net.
+- Books snapshot (2026-12-06, live at [`/books`](https://autovoyage.vercel.app/books)): builder revenue 2.987 HBAR, input costs −0.123 HBAR, HCS/network fees −0.466 HBAR, **net +2.398 HBAR**, external revenue **0**. Owner top-ups are listed separately as "other inflows" and excluded from the net.
 - First external sale: **TBD**.
 
 ## Hackathon qualification
@@ -254,4 +254,3 @@ What we'd build next, in order:
 - [`AGENTS.md`](AGENTS.md) — the authoritative technical reference: every route, invariant,
   refusal reason, and architectural decision
 - [`RUNBOOK.md`](RUNBOOK.md) — step-by-step local setup and verification
-- [`FRONTEND/`](FRONTEND) — frontend-specific docs (UI structure, auth setup, integration points)
