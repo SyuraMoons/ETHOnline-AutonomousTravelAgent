@@ -21,7 +21,50 @@ export type MirrorTopicMessage = {
   consensus_timestamp: string;
   message: string; // base64
   sequence_number: number;
+  chunk_info?: {
+    initial_transaction_id: { account_id: string; transaction_valid_start: string; nonce?: number };
+    number: number;
+    total: number;
+  } | null;
 };
+
+/**
+ * HCS splits a message over 1024 bytes into chunks, each its own Mirror Node row (an agent card
+ * in the registry is three). Joins them back into one message, carried at the last chunk's
+ * position and timestamp; a message still missing a chunk is dropped rather than half-parsed.
+ */
+export function joinChunks(messages: MirrorTopicMessage[]): MirrorTopicMessage[] {
+  const groups = new Map<string, MirrorTopicMessage[]>();
+  for (const m of messages) {
+    const info = m.chunk_info;
+    if (!info || info.total <= 1) continue;
+    const id = info.initial_transaction_id;
+    const key = `${id.account_id}@${id.transaction_valid_start}#${id.nonce ?? 0}`;
+    groups.set(key, [...(groups.get(key) ?? []), m]);
+  }
+
+  const out: MirrorTopicMessage[] = [];
+  for (const m of messages) {
+    const info = m.chunk_info;
+    if (!info || info.total <= 1) {
+      out.push(m);
+      continue;
+    }
+    const id = info.initial_transaction_id;
+    const parts = groups.get(`${id.account_id}@${id.transaction_valid_start}#${id.nonce ?? 0}`) ?? [];
+    const last = parts.reduce((a, b) => (b.sequence_number > a.sequence_number ? b : a));
+    // Emit once, at the last chunk's slot, and only when every chunk arrived.
+    if (m !== last || parts.length !== info.total) continue;
+    const ordered = [...parts].sort((a, b) => a.chunk_info!.number - b.chunk_info!.number);
+    out.push({
+      consensus_timestamp: last.consensus_timestamp,
+      sequence_number: last.sequence_number,
+      message: Buffer.concat(ordered.map(p => Buffer.from(p.message, "base64"))).toString("base64"),
+      chunk_info: null,
+    });
+  }
+  return out;
+}
 
 type TopicMessagesPage = {
   messages: MirrorTopicMessage[];
@@ -57,7 +100,7 @@ export async function fetchTopicMessages(
     path = data.links?.next ?? null;
   }
 
-  return out;
+  return joinChunks(out);
 }
 
 export type MirrorTransfer = { account: string; amount: number };
