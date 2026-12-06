@@ -15,7 +15,8 @@ verifiable on [HashScan](https://hashscan.io/testnet).
 | | |
 | --- | --- |
 | **App (planner)** | https://autovoyage.vercel.app/ |
-| **Demo video** | https://youtu.be/_Jos9u6NhWI |
+| **Demo video** (Agentic Markets) | Uploaded on the ETHGlobal submission page |
+| **Old demo video** (ETHOnline baseline) | https://youtu.be/_Jos9u6NhWI |
 | **Supplier** — Meridian Flight Data, x402-gated | https://ethglobalsuplier-production.up.railway.app ([`/health`](https://ethglobalsuplier-production.up.railway.app/health), [`/.well-known/x402`](https://ethglobalsuplier-production.up.railway.app/.well-known/x402)) — `PAY_TO` `0.0.10440381` |
 | **Self-hosted facilitator** | https://ethglobal-facilitator-production.up.railway.app ([`/supported`](https://ethglobal-facilitator-production.up.railway.app/supported)) |
 | **Agent books (P&L)** | https://autovoyage.vercel.app/books ([`/api/books`](https://autovoyage.vercel.app/api/books)) |
@@ -67,7 +68,7 @@ the supplier agent's economics. **Everything below is new since the baseline:**
 | Live x402-gated service on Hedera testnet, settled through **Blocky402** | The Railway-deployed supplier (ETHOnline deployment, `PAY_TO` `0.0.10440357`), pointed at Blocky402, settled a real paid flight search: [`0.0.7162784@1789314270.640883616`](https://hashscan.io/testnet/transaction/0.0.7162784-1789314270-640883616) — `SUCCESS`, buyer `0.0.10286792` → supplier `PAY_TO` `0.0.10440357` 0.3 HBAR in full, Blocky402's fee-payer `0.0.7162784` paid only the network fee. See [Blocky402 settlement](#blocky402-settlement). |
 | Platform/agent that consumes the service, one real paid request end to end | The planner (`POST /api/plan`) quotes, checks the mandate, pays, and returns real data — e.g. [`0.0.10440385@1789312290.086572549`](https://hashscan.io/testnet/transaction/0.0.10440385-1789312290-086572549): the user `0.0.10286792` is debited under their allowance, the agent `0.0.10440385` signs, `PAY_TO` is credited. |
 | Public GitHub repo, README covering setup, architecture, payment flow | [Setup](#setup) · [Architecture](#architecture) · [Payment flow](#payment-flow) |
-| Demo video ≤ 5 minutes | https://youtu.be/_Jos9u6NhWI |
+| Demo video ≤ 5 minutes | Agentic Markets demo: uploaded on the ETHGlobal submission page. Old ETHOnline demo: https://youtu.be/_Jos9u6NhWI |
 
 ## Extra points
 
