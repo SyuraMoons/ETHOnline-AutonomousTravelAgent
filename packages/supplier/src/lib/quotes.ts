@@ -1,6 +1,7 @@
 import { canonicalJson } from "@sh/contracts";
 import { createHash, randomUUID } from "node:crypto";
 import { QUOTE_TTL_PAID_SECONDS, QUOTE_TTL_UNPAID_SECONDS } from "./pricing.js";
+import { currentMultiplierBps } from "./economy.js";
 
 /**
  * A priced, cached answer to one search.
@@ -16,6 +17,12 @@ export interface Quote<Q, R> {
   results: R[];
   expiresAt: number; // epoch ms
   paid: boolean;
+  /**
+   * Price multiplier (bps) frozen when the quote was created. The 402 price and
+   * the paid retry must agree, so a balance-driven mode change between the two
+   * must not reprice a quote already shown to a buyer.
+   */
+  multiplierBps: number;
 }
 
 export interface QuoteCacheOptions<Q, R> {
@@ -80,6 +87,7 @@ export function createQuoteCache<Q, R>(
       results: resolve(query),
       expiresAt: Date.now() + QUOTE_TTL_UNPAID_SECONDS * 1000,
       paid: false,
+      multiplierBps: currentMultiplierBps(),
     };
     quotes.set(key, quote);
     return quote;

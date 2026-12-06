@@ -96,6 +96,30 @@ A real, live x402 service. Verified end-to-end with settled Hedera testnet trans
 key) are the two other buyer paths — neither is used by the planner's own payment flow, but
 `x402-buy.ts` is still the fastest way to manually poke the supplier from a terminal.
 
+### Self-funding agent — supplier earns AND spends (Agentic Markets)
+
+The supplier is no longer receive-only. With `PAY_TO_PRIVATE_KEY` set it holds the key for its own
+`PAY_TO` account (a deliberate reversal of "the supplier never holds a key that can move funds"), so
+keep only working capital there. Without the key it still sells but spends nothing and writes no ledger.
+
+- **Ledger** — `packages/contracts/src/ledger.ts` (`RevenueReceived`, `RevenueUnconfirmed`, `CostPaid`,
+  `ModeChanged`; tinybar *strings*), written by `packages/supplier/src/lib/ledger.ts` to
+  `HCS_LEDGER_TOPIC_ID` (`npm run ledger:create-topic`). Best-effort and non-blocking: a ledger failure
+  never fails a sale. Sales are recorded through `withPayment`'s `onSettled` hook, after the response.
+- **Vendor purchases** — `lib/buyer.ts` (treasury-mode x402 buyer from `PAY_TO`; `.setSpendControls(false)`
+  because core 2.25's default allowlist is USDC-only), `lib/vendors.ts` (`VENDORS_JSON` allow-list),
+  `lib/spendGuard.ts` (pure: mode, per-tx ceiling, daily budget). `routes/brief.ts` sells `GET /v1/trips/brief`
+  at `vendor quote × (1 + BRIEF_MARGIN_BPS) + data`. The handler pays the vendor *before* the buyer settles,
+  so a vendor failure charges the buyer nothing; the converse risk (vendor paid, buyer's settle then fails) is accepted.
+- **Adaptive pricing** — `lib/economy.ts` modes `active|frugal|dormant` from the polled balance
+  (`lib/economyPoller.ts`). `Quote.multiplierBps` is frozen at quote creation so the 402 price and the paid
+  price agree — never read the live multiplier in the price callback.
+- **Books** — `packages/frontend/services/hedera/books.ts` joins the HCS ledger to Mirror Node transfers;
+  `/books` and `GET /api/books` (env: `BOOKS_ACCOUNT_ID`, `HCS_LEDGER_TOPIC_ID`, `BUILDER_ACCOUNT_IDS`).
+  HCS fees are derived from Mirror Node, never self-reported (a `CostPaid` per ledger message would recurse).
+- **Network** — HashScan links via `utils/hashscan.ts`/`hashscanUrl()` (`@sh/contracts`) and the HCS audit
+  client follow `X402_NETWORK`; see the README before/after table for the baseline tag.
+
 ### Public deployment (live)
 
 Planner on Vercel (`https://rayban-cyan.vercel.app/`); supplier
@@ -279,10 +303,12 @@ as the pattern: build the request URL, `quote()` it, check the mandate, `pay()` 
 - Buyers (`services/x402/agentBuyer.ts`, `scripts/x402-buy.ts`) run on `@x402/core` ~2.14.0,
   which has no spend-control guard and **no** `.setSpendControls()` — calling it throws. Only if
   core is upgraded would native HBAR (`"0.0.0"`) need `.setSpendControls(false)`.
-- `@x402/core`'s `HTTPResourceResponse` has `{ status, paymentStatus, body, header? }` —
-  `paymentStatus` is `"settled" | "settle_failed" | "payment_required" | "none"`. It has **no**
-  `kind` or `settleResponse` field; checking those silently reports failure on a successful
-  payment (a real bug hit and fixed in this repo — see `agentBuyer.ts`/`client.ts`).
+- `x402HTTPClient.processResponse()` changes shape between core versions, and checking the wrong
+  one silently reports failure on a successful payment (hit twice in this repo). Core **2.14**
+  (frontend: `agentBuyer.ts`, `client.ts`, `scripts/x402-buy.ts`) returns a `kind`-discriminated
+  union (`"success" | "settle_failed" | "payment_required" | "error" | "passthrough"`) with
+  `settleResponse`. Core **2.25** (supplier: `lib/buyer.ts`) returns
+  `{ status, paymentStatus, body, header? }`, with no `kind`.
 - `extra.feePayer` means **"the account that owns the transaction id"**, not "the account that
   sponsors the fee". The scheme rejects any mismatch
   (`invalid_exact_hedera_payload_fee_payer_mismatch`), so the signer must build

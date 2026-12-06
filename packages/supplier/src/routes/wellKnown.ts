@@ -8,6 +8,7 @@ import {
   pricingLabel,
 } from "../config.js";
 import { supplierPublicKeyBase64 } from "../lib/signing.js";
+import { briefUnavailable, BRIEF_MARGIN_BPS } from "./brief.js";
 
 export const wellKnownRouter = Router();
 
@@ -16,7 +17,7 @@ wellKnownRouter.get("/.well-known/x402", (_req, res) => {
     agentId: "meridian-flight-data",
     name: "Meridian Flight Data",
     description:
-      "x402-gated travel data on Hedera testnet: flights, stays and activities, metered per result.",
+      `x402-gated travel data on Hedera ${X402_NETWORK.split(":")[1] ?? "testnet"}: flights, stays and activities, metered per result. A self-funding agent: it pays for its own inputs and publishes its books.`,
     payTo: PAY_TO,
     bookingPublicKey: supplierPublicKeyBase64,
     services: [
@@ -50,6 +51,19 @@ wellKnownRouter.get("/.well-known/x402", (_req, res) => {
         network: X402_NETWORK,
         pricing: pricingLabel("activities"),
       },
+      ...(briefUnavailable() === undefined
+        ? [
+            {
+              id: "trip-brief",
+              name: "Trip Brief",
+              description: `Cheapest flights plus a written summary the agent buys from another agent per request. Priced at the vendor's cost + ${BRIEF_MARGIN_BPS / 100}% + data.`,
+              endpoint: `${PUBLIC_BASE_URL}/v1/trips/brief`,
+              method: "GET" as const,
+              network: X402_NETWORK,
+              pricing: "vendor quote + margin + flights band, HBAR",
+            },
+          ]
+        : []),
       {
         id: "flight-booking",
         name: "Flight Booking",

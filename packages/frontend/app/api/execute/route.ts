@@ -12,9 +12,10 @@ import { claimExecutionToken, verifyExecutionToken } from "~~/services/autovoyag
 import { type OperationalReason, hbarFromTinybars, payBooking, refusalReply } from "~~/services/autovoyage/paidSearch";
 import { bookingContact, getSessionProfile } from "~~/services/autovoyage/profile";
 import { actionRefusedEvent, bookingExecutedEvent, submitAuditEvent } from "~~/services/hedera/hcsAudit";
+import { hashscanTx } from "~~/utils/hashscan";
 
 function hashscanUrl(transaction: string): string {
-  return `https://hashscan.io/testnet/transaction/${transaction}`;
+  return hashscanTx(transaction);
 }
 
 const CLOSED_REASONS = new Set<RefusalReason>([

@@ -4,6 +4,7 @@ import { HBAR_ASSET } from "../config.js";
 import { priceTinybars, type PriceBandName } from "../lib/pricing.js";
 import type { QuoteCache } from "../lib/quotes.js";
 import { registerRoute, withPayment } from "../services/x402/server.js";
+import { recordSale } from "../lib/ledger.js";
 
 /**
  * Builds one metered, x402-gated search route.
@@ -67,12 +68,14 @@ export function createPaidSearchRoute<Q, R>(
     // withPayment only settles after the handler succeeds, and the handler
     // rejects a malformed query with 400 first. A verified-but-invalid payment
     // is therefore never submitted to the network.
-    const resultCount = parsed.ok
-      ? cache.getOrCreate(parsed.query).results.length
-      : 0;
+    const quote = parsed.ok ? cache.getOrCreate(parsed.query) : undefined;
     return {
       asset: HBAR_ASSET,
-      amount: priceTinybars(band, resultCount).toString(),
+      amount: priceTinybars(
+        band,
+        quote?.results.length ?? 0,
+        quote?.multiplierBps,
+      ).toString(),
     };
   });
 
@@ -86,6 +89,9 @@ export function createPaidSearchRoute<Q, R>(
       }
       const quote = cache.markPaid(parsed.query);
       return { body: toBody(quote) };
+    }, (sale, req) => {
+      const parsed = parse(req.query as Record<string, unknown>);
+      recordSale(sale, parsed.ok ? cache.getOrCreate(parsed.query).results.length : undefined);
     }),
   );
   return router;

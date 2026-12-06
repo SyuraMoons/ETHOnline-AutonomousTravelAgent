@@ -23,10 +23,12 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { x402Facilitator } from "@x402/core/facilitator";
 import type { Network, PaymentPayload, PaymentRequirements } from "@x402/core/types";
 import {
+  type HederaPreflightParams,
+  type HederaPreflightResult,
   PrivateKey,
   createHederaClient,
-  createHederaPreflightTransfer,
   createHederaSignAndSubmitTransaction,
+  isHbarAsset,
   toFacilitatorHederaSigner,
 } from "@x402/hedera";
 import { ExactHederaScheme } from "@x402/hedera/exact/facilitator";
@@ -81,12 +83,80 @@ function buildClient(network: string) {
   return client;
 }
 
+const MIRROR_NODE_URL = (
+  process.env.MIRROR_NODE_URL ||
+  (NETWORK === "hedera:mainnet" ? "https://mainnet.mirrornode.hedera.com" : "https://testnet.mirrornode.hedera.com")
+).replace(/\/$/, "");
+
+async function mirrorGet<T>(path: string): Promise<T> {
+  const res = await fetch(`${MIRROR_NODE_URL}${path}`, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`mirror node ${res.status} for ${path}`);
+  return (await res.json()) as T;
+}
+
+/**
+ * Same checks as the library's `createHederaPreflightTransfer` (payer balance; payTo token
+ * association), read from Mirror Node instead of consensus nodes. The library version uses
+ * the free `AccountBalanceQuery`/`AccountInfoQuery`, which Hedera now throttles: on
+ * 2026-12-06 every testnet node answered BUSY to them while transfers and receipts still
+ * worked, so every payment failed `invalid_exact_hedera_payload_preflight_failed`.
+ *
+ * Fails OPEN on a Mirror Node outage: the preflight is a courtesy check, and consensus
+ * rejects an underfunded transfer at settle anyway (costing only the submit fee).
+ */
+async function mirrorPreflightTransfer({
+  payer,
+  payTo,
+  asset,
+  amount,
+}: HederaPreflightParams): Promise<HederaPreflightResult> {
+  try {
+    const required = BigInt(amount);
+    const { balances } = await mirrorGet<{
+      balances: { balance: number; tokens: { token_id: string; balance: number }[] }[];
+    }>(`/api/v1/balances?account.id=${encodeURIComponent(payer)}`);
+    const entry = balances[0];
+    if (!entry) return { ok: false, reason: "insufficient_balance", message: `payer ${payer} not found` };
+
+    if (isHbarAsset(asset)) {
+      const held = BigInt(entry.balance);
+      return held < required
+        ? { ok: false, reason: "insufficient_balance", message: `payer has ${held} tinybars, needs ${required}` }
+        : { ok: true };
+    }
+
+    const held = BigInt(entry.tokens.find(t => t.token_id === asset)?.balance ?? 0);
+    if (held < required) {
+      return { ok: false, reason: "insufficient_balance", message: `payer holds ${held} of ${asset}, needs ${required}` };
+    }
+
+    const [{ tokens }, account] = await Promise.all([
+      mirrorGet<{ tokens: { token_id: string; automatic_association: boolean }[] }>(
+        `/api/v1/accounts/${encodeURIComponent(payTo)}/tokens?limit=100`,
+      ),
+      mirrorGet<{ max_automatic_token_associations: number }>(`/api/v1/accounts/${encodeURIComponent(payTo)}`),
+    ]);
+    if (tokens.some(t => t.token_id === asset)) return { ok: true };
+    const maxAuto = account.max_automatic_token_associations ?? 0;
+    const usedAuto = tokens.filter(t => t.automatic_association).length;
+    if (maxAuto === -1 || (maxAuto > 0 && usedAuto < maxAuto)) return { ok: true };
+    return {
+      ok: false,
+      reason: "pay_to_not_associated",
+      message: `payTo ${payTo} is not associated with ${asset} and has no auto-association slots`,
+    };
+  } catch (error) {
+    console.warn("[facilitator] preflight skipped, mirror node unavailable:", (error as Error).message);
+    return { ok: true };
+  }
+}
+
 const signer = toFacilitatorHederaSigner({
   // Advertised to buyers and re-checked at settle; see ADVERTISED_FEE_PAYER above.
   // Exactly one entry — the scheme picks at random from this list.
   getAddresses: () => [ADVERTISED_FEE_PAYER],
   signAndSubmitTransaction: createHederaSignAndSubmitTransaction(buildClient, FEE_PAYER_KEY),
-  preflightTransfer: createHederaPreflightTransfer(buildClient),
+  preflightTransfer: mirrorPreflightTransfer,
 });
 
 // `aliasPolicy: "reject"` mirrors the reference default: payTo must be a concrete

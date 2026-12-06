@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { MandateTerms } from "@sh/contracts";
 import { useFetchHbarPrice } from "~~/hooks/scaffold-hbar";
+import { hashscanTx } from "~~/utils/hashscan";
 import { useAuthorization } from "~~/services/autovoyage/authorizationContext";
 import { useHederaWalletConnect } from "~~/services/web3/hederaWalletConnect";
 
@@ -176,7 +177,7 @@ export function BudgetCard({ reasonNote }: { reasonNote?: string }) {
           {allowanceTxId && (
             <a
               className="ml-auto text-[12px] text-av-blue"
-              href={`https://hashscan.io/testnet/transaction/${allowanceTxId}`}
+              href={hashscanTx(allowanceTxId)}
               target="_blank"
               rel="noreferrer"
             >

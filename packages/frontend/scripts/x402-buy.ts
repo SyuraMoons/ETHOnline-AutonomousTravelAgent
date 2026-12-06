@@ -77,16 +77,20 @@ async function main() {
 
     console.log("[x402-buy] Retrying with PAYMENT-SIGNATURE…");
     const paid = await fetch(resourceUrl, { ...baseInit, headers: { ...baseInit.headers, ...paymentHeaders } });
+    // @x402/core 2.14 (pinned with @x402/hedera 2.13.2) returns a `kind`-discriminated
+    // x402PaymentResult — not 2.25's `paymentStatus`/`header` shape. Same as agentBuyer.ts.
     const result = await httpClient.processResponse(paid);
 
-    if (result.paymentStatus !== "settled") {
+    if (result.kind !== "success") {
       const reason =
-        result.paymentStatus === "settle_failed" || result.paymentStatus === "payment_required"
-          ? ((result.header as { error?: string } | undefined)?.error ?? result.paymentStatus)
-          : result.paymentStatus;
+        result.kind === "settle_failed"
+          ? (result.settleResponse.errorReason ?? result.settleResponse.errorMessage ?? result.kind)
+          : result.kind === "payment_required"
+            ? (result.paymentRequired.error ?? result.kind)
+            : `${result.kind} (status ${paid.status}) ${JSON.stringify("body" in result ? result.body : null).slice(0, 300)}`;
       throw new Error(`Payment failed: ${reason}`);
     }
-    const settlement = result.header as SettleResponse;
+    const settlement: SettleResponse = result.settleResponse;
     console.log(`[x402-buy] Settled · tx ${settlement.transaction} · payer ${settlement.payer}`);
     responseBody = result.body;
   } else {
