@@ -1,6 +1,7 @@
 -- Schema for the persistence layer described in AGENTS.md / the mandate engine.
--- Apply by pasting into the Supabase SQL editor. RLS stays OFF — only the service-role
+-- Apply by pasting into the Supabase SQL editor. Only the service-role
 -- key (server-side route handlers) ever connects; nothing here is exposed to anon/client.
+-- RLS is enabled with no policies at the bottom of this file, which enforces exactly that.
 
 create table if not exists mandates (
   mandate_id          uuid primary key,
@@ -167,3 +168,21 @@ begin
   return true;
 end;
 $$ language plpgsql;
+-- Pin search_path (Supabase linter: function_search_path_mutable) and keep the function off the
+-- public RPC API: only the service-role key, which owns no RLS restriction, ever calls it.
+alter function commit_spend(uuid, text, text) set search_path = public;
+revoke execute on function commit_spend(uuid, text, text) from public, anon, authenticated;
+
+-- Row-level security ON, with no policies: the anon/authenticated roles (the publishable key,
+-- the REST API) can read and write nothing, while the service-role/secret key the route handlers
+-- use bypasses RLS entirely. Without this, the project's public key could read `profiles` and
+-- `bookings` (passenger names, emails, phones) straight off the Data API. Re-run safe.
+alter table mandates              enable row level security;
+alter table spend_records         enable row level security;
+alter table reservations          enable row level security;
+alter table consent_sessions      enable row level security;
+alter table dossiers              enable row level security;
+alter table chat_threads          enable row level security;
+alter table used_execution_tokens enable row level security;
+alter table profiles              enable row level security;
+alter table bookings              enable row level security;
