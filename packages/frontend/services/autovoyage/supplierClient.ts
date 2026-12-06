@@ -1,4 +1,5 @@
 import type { ActivityOffer, AgentCard, SearchResult, StayOffer } from "@sh/contracts";
+import { toAirportCode } from "~~/services/autovoyage/flightOptions";
 import { SupplierUnreachableError, fetchWithRetry, pay, quote as requestQuote } from "~~/services/x402/agentBuyer";
 import type { PaidResult, Quote } from "~~/services/x402/agentBuyer";
 
@@ -146,9 +147,11 @@ export type ActivitySearchQuery = {
  * so pay() cannot settle against a different account than the one quoted.
  */
 export async function quoteSearch(query: SearchQuery, payFrom?: string): Promise<{ url: string; quote: Quote }> {
+  // The agent's tool calls carry the model's prose ("Denpasar (Bali)"); the supplier matches
+  // inventory on IATA codes. Normalise here, the one place every paid search passes through.
   const url = withParams(await serviceEndpoint("flight-search"), {
-    origin: query.origin,
-    destination: query.destination,
+    origin: toAirportCode(query.origin),
+    destination: toAirportCode(query.destination),
     departDate: query.departDate,
     paxCount: query.paxCount,
   });
@@ -160,7 +163,7 @@ export async function quoteStaySearch(
   query: StaySearchQuery,
   payFrom?: string,
 ): Promise<{ url: string; quote: Quote }> {
-  const url = withParams(await serviceEndpoint("stay-search"), { ...query });
+  const url = withParams(await serviceEndpoint("stay-search"), { ...query, city: toAirportCode(query.city) });
   return { url, quote: await requestQuote({ url, method: "GET", payFrom }) };
 }
 
@@ -168,7 +171,7 @@ export async function quoteActivitySearch(
   query: ActivitySearchQuery,
   payFrom?: string,
 ): Promise<{ url: string; quote: Quote }> {
-  const url = withParams(await serviceEndpoint("activity-search"), { ...query });
+  const url = withParams(await serviceEndpoint("activity-search"), { ...query, city: toAirportCode(query.city) });
   return { url, quote: await requestQuote({ url, method: "GET", payFrom }) };
 }
 

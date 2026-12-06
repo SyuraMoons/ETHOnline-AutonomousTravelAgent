@@ -12,7 +12,7 @@ import { notification } from "~~/utils/scaffold-hbar";
 // components/autovoyage/prompts.ts) so a tester who types close to this placeholder
 // still lands on a bookable itinerary.
 const EXAMPLE_PROMPT =
-  "Plan a round trip from Jakarta to Bali (Denpasar), departing September 20 2026 and returning September 24 2026, for 2 travellers....";
+  "Plan a round trip from Jakarta to Bali, departing November 10 2026 and returning November 14 2026, for 2 travellers...";
 
 export function GlassPromptCard({
   brief,

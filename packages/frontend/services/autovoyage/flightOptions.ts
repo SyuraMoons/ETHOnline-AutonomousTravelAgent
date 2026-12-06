@@ -25,6 +25,10 @@ const AIRPORT_CODES: Record<string, string> = {
   surabaya: "SUB",
   singapore: "SIN",
   tokyo: "NRT",
+  narita: "NRT",
+  "tokyo narita": "NRT",
+  haneda: "HND",
+  "tokyo haneda": "HND",
   osaka: "KIX",
   seoul: "ICN",
   bangkok: "BKK",
@@ -49,15 +53,27 @@ const AIRPORT_CODES: Record<string, string> = {
 // dictionary/fallback below instead of silently being treated as valid.
 const KNOWN_CODES = new Set(Object.values(AIRPORT_CODES));
 
+function lookupPlace(candidate: string): string | undefined {
+  const c = candidate.trim();
+  if (/^[A-Za-z]{3}$/.test(c) && KNOWN_CODES.has(c.toUpperCase())) return c.toUpperCase();
+  return AIRPORT_CODES[c.toLowerCase().replace(/\s+/g, " ")];
+}
+
 export function toAirportCode(place: string): string {
   const trimmed = place.trim();
-  // Already a code, or written as "Tokyo (NRT)".
-  const parenthesised = trimmed.match(/\(([A-Z]{3})\)/);
-  if (parenthesised && KNOWN_CODES.has(parenthesised[1])) return parenthesised[1];
-  if (/^[A-Za-z]{3}$/.test(trimmed) && KNOWN_CODES.has(trimmed.toUpperCase())) return trimmed.toUpperCase();
 
-  const key = trimmed.toLowerCase().replace(/\s+/g, " ");
-  if (AIRPORT_CODES[key]) return AIRPORT_CODES[key];
+  // The model writes places many ways: "Bali", "DPS", "Tokyo (NRT)", "Denpasar (Bali)",
+  // "Bali, Indonesia". Try the whole string, then each parenthesised part, then the text
+  // outside the parentheses, then each comma/slash piece. Without this, "Denpasar (Bali)"
+  // fell through to the first-three-letters fallback as "DEN" (Denver), missed the cached
+  // CGK–DPS inventory, and the trip came back unbookable.
+  const inParens = [...trimmed.matchAll(/\(([^)]*)\)/g)].map(m => m[1]);
+  const outside = trimmed.replace(/\([^)]*\)/g, " ");
+  const candidates = [trimmed, ...inParens, outside, ...[outside, ...inParens].flatMap(s => s.split(/[,/]/))];
+  for (const candidate of candidates) {
+    const code = lookupPlace(candidate);
+    if (code) return code;
+  }
 
   // Fall back to the first three letters of the first word, so an unknown city
   // still renders something route-shaped instead of an empty column.

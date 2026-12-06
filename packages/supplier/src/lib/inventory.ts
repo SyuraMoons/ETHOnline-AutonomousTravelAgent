@@ -30,6 +30,10 @@ const AIRPORT_CODES: Record<string, string> = {
   surabaya: "SUB",
   singapore: "SIN",
   tokyo: "NRT",
+  narita: "NRT",
+  "tokyo narita": "NRT",
+  haneda: "HND",
+  "tokyo haneda": "HND",
   osaka: "KIX",
   seoul: "ICN",
   bangkok: "BKK",
@@ -58,8 +62,21 @@ export function toAirportCode(place: string): string {
   if (parenthesised) return parenthesised[1];
   if (/^[A-Za-z]{3}$/.test(trimmed)) return trimmed.toUpperCase();
 
-  const key = trimmed.toLowerCase().replace(/\s+/g, " ");
-  if (AIRPORT_CODES[key]) return AIRPORT_CODES[key];
+  // "Denpasar (Bali)", "Bali, Indonesia": try each parenthesised part, the text
+  // outside the parentheses, and each comma/slash piece against the dictionary
+  // before falling back — otherwise "Denpasar (Bali)" becomes "DEN" (Denver).
+  const inParens = [...trimmed.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]);
+  const outside = trimmed.replace(/\([^)]*\)/g, " ");
+  const candidates = [
+    trimmed,
+    ...inParens,
+    outside,
+    ...[outside, ...inParens].flatMap((s) => s.split(/[,/]/)),
+  ];
+  for (const candidate of candidates) {
+    const key = candidate.trim().toLowerCase().replace(/\s+/g, " ");
+    if (AIRPORT_CODES[key]) return AIRPORT_CODES[key];
+  }
 
   const word = trimmed.split(/[\s,]+/)[0] ?? trimmed;
   return word.slice(0, 3).toUpperCase().padEnd(3, "X");
